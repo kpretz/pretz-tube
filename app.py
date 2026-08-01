@@ -27,7 +27,7 @@ FAVORITES_FILE = 'favorites.json'
 # Simple in-memory cache
 # ---------------------------------------------------------------------------
 _cache = {}
-CACHE_TTL = 3600  # 1 hour
+CACHE_TTL = 21600  # 6 hours — channel/playlist data doesn't change minute to minute
 
 
 def cache_get(key):
@@ -123,15 +123,21 @@ def update_digitalocean_env_var(favorites):
         return False
 
 
-def save_favorites(favorites):
-    """Save favorites and watch history to environment variable and file"""
+def save_favorites(favorites, sync_remote=True):
+    """Save favorites and watch history to file, and optionally sync to DigitalOcean.
+
+    sync_remote=False skips the DO env-var update (which can trigger a redeploy) —
+    used for watch-history writes, which happen on every video watched and shouldn't
+    each kick off a full app redeploy.
+    """
     try:
         with open(FAVORITES_FILE, 'w') as f:
             json.dump(favorites, f, indent=2)
     except Exception as e:
         print(f"Warning: Could not save to file: {e}")
 
-    update_digitalocean_env_var(favorites)
+    if sync_remote:
+        update_digitalocean_env_var(favorites)
     return favorites
 
 
@@ -179,7 +185,7 @@ def add_to_watch_history(video_id, video_title=None, channel_title=None, thumbna
     favorites['watch_history'].insert(0, watch_item)
     favorites['watch_history'] = favorites['watch_history'][:50]
 
-    save_favorites(favorites)
+    save_favorites(favorites, sync_remote=False)
     print(f"✅ Added to watch history: {video_title}")
 
 
@@ -313,21 +319,32 @@ class YouTubeAPI:
             return response.json()
         return None
 
-    def check_video_embeddable(self, video_id):
-        """Check if a video can be embedded"""
+    def check_videos_embeddable_batch(self, video_ids):
+        """Check embeddability for multiple video IDs in ONE API call.
+        Returns dict of {video_id: bool}."""
+        if not video_ids:
+            return {}
+
+        cache_key = f"embeddable_{'_'.join(sorted(video_ids))}"
+        cached = cache_get(cache_key)
+        if cached is not None:
+            return cached
+
         url = f"{YOUTUBE_API_BASE}/videos"
         params = {
             'part': 'status',
-            'id': video_id,
+            'id': ','.join(video_ids),
             'key': self.api_key
         }
 
         response = requests.get(url, params=params)
+        result = {}
         if response.status_code == 200:
-            data = response.json()
-            if data['items']:
-                return data['items'][0]['status'].get('embeddable', False)
-        return False
+            for item in response.json().get('items', []):
+                result[item['id']] = item.get('status', {}).get('embeddable', False)
+
+        cache_set(cache_key, result)
+        return result
 
     def get_playlist_thumbnail(self, playlist_id):
         """Get thumbnail from first video in playlist"""
@@ -594,6 +611,14 @@ def home():
                            total_recent_videos=total_recent_videos)
 
 
+@app.route('/recent')
+def recent():
+    """Full watch history page"""
+    favorites = load_favorites()
+    watch_history = favorites.get('watch_history', [])
+    return render_template('recent.html', recent_videos=watch_history)
+
+
 @app.route('/admin')
 def admin():
     if not session.get('admin_logged_in'):
@@ -778,8 +803,7 @@ def playlist(playlist_id):
     videos = []
 
     if results and 'items' in results:
-        # Collect video IDs first, then batch-check embeddability isn't possible via API,
-        # but we can batch-check duration to skip shorts
+        # Collect video IDs first, then batch-check embeddability in ONE API call
         candidate_ids = []
         item_map = {}
         for item in results['items']:
@@ -791,13 +815,11 @@ def playlist(playlist_id):
                     candidate_ids.append(vid_id)
                     item_map[vid_id] = item
 
-        # Batch embeddable check — still needs individual calls (status part),
-        # but check duration in batch first to trim the list
-        durations = youtube.get_video_durations_batch(candidate_ids)
+        embeddable = youtube.check_videos_embeddable_batch(candidate_ids)
 
         for vid_id in candidate_ids:
             item = item_map[vid_id]
-            if youtube.check_video_embeddable(vid_id):
+            if embeddable.get(vid_id):
                 print(f"🎵 Found embeddable playlist video: {vid_id} - {item['snippet']['title']}")
                 video = {
                     'id': vid_id,
@@ -817,7 +839,6 @@ def playlist(playlist_id):
 @app.route('/channel/<channel_id>/<tab>')
 def channel(channel_id, tab='videos'):
     favorites = load_favorites()
-    page = int(request.args.get('page', 1))
     page_token = request.args.get('pageToken')
 
     channel_title = "Channel"
@@ -829,7 +850,6 @@ def channel(channel_id, tab='videos'):
     videos = []
     playlists = []
     next_page_token = None
-    total_results = 0
 
     if tab == 'playlists':
         results = youtube.get_channel_playlists(channel_id)
@@ -846,7 +866,6 @@ def channel(channel_id, tab='videos'):
         results = youtube.get_channel_videos_recent_fast(channel_id, page_token=page_token)
         if results:
             next_page_token = results.get('nextPageToken')
-            total_results = results.get('pageInfo', {}).get('totalResults', 0)
 
             if 'items' in results:
                 for item in results['items']:
@@ -864,21 +883,14 @@ def channel(channel_id, tab='videos'):
                             }
                             videos.append(video)
 
-    has_next = bool(next_page_token)
-    has_prev = page > 1
-    estimated_total_pages = min(10, (total_results // 20) + 1) if total_results > 0 else 1
-
     return render_template('channel.html',
                            videos=videos,
                            playlists=playlists,
                            channel_title=channel_title,
                            channel_id=channel_id,
                            current_tab=tab,
-                           current_page=page,
-                           has_next=has_next,
-                           has_prev=has_prev,
-                           next_page_token=next_page_token,
-                           estimated_total_pages=estimated_total_pages)
+                           has_more=bool(next_page_token),
+                           next_page_token=next_page_token)
 
 
 @app.route('/watch/<video_id>')
