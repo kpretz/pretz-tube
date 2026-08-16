@@ -424,5 +424,28 @@
             {% endif %}
         </div>
     </div>
+    <script>
+        (function () {
+            var key = 'adminScrollY';
+
+            document.addEventListener('click', function (e) {
+                if (e.target.closest('.reorder-btn, .remove-btn')) {
+                    sessionStorage.setItem(key, window.scrollY);
+                }
+            });
+
+            document.querySelectorAll('.bedtime-toggle-form input[type="checkbox"]').forEach(function (input) {
+                input.addEventListener('change', function () {
+                    sessionStorage.setItem(key, window.scrollY);
+                });
+            });
+
+            var saved = sessionStorage.getItem(key);
+            if (saved !== null) {
+                window.scrollTo(0, parseInt(saved, 10));
+                sessionStorage.removeItem(key);
+            }
+        })();
+    </script>
 </body>
 </html>
