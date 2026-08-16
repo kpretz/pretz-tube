@@ -15,28 +15,10 @@
             padding: 20px;
         }
 
-        .load-more-btn {
-            display: inline-block;
-            padding: 15px 30px;
-            background: #4A90E2;
-            color: white;
-            text-decoration: none;
-            border-radius: 25px;
-            font-weight: bold;
-            transition: all 0.3s;
-            box-shadow: 0 4px 15px rgba(74, 144, 226, 0.3);
-        }
-
-        .load-more-btn:hover {
-            background: #357ABD;
-            transform: translateY(-2px);
-            box-shadow: 0 6px 20px rgba(74, 144, 226, 0.4);
-        }
-
         .loading {
             text-align: center;
             padding: 40px;
-            color: #666;
+            color: var(--text-muted);
         }
 
         .loading::after {
@@ -44,8 +26,8 @@
             width: 40px;
             height: 40px;
             margin: 20px auto;
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #4A90E2;
+            border: 4px solid var(--surface-2);
+            border-top: 4px solid var(--accent);
             border-radius: 50%;
             animation: spin 1s linear infinite;
             display: block;
@@ -59,8 +41,8 @@
         .tabs {
             display: flex;
             margin-bottom: 30px;
-            background: #f8f9fa;
-            border-radius: 10px;
+            background: var(--surface-2);
+            border-radius: var(--radius-md);
             padding: 5px;
             gap: 5px;
         }
@@ -71,20 +53,19 @@
             text-align: center;
             border-radius: 8px;
             text-decoration: none;
-            color: #666;
-            font-weight: bold;
-            transition: all 0.3s;
+            color: var(--text-muted);
+            font-weight: 600;
+            transition: all 0.15s;
         }
 
         .tab:hover {
-            color: #4A90E2;
-            background: rgba(74, 144, 226, 0.1);
+            color: var(--text);
+            background: var(--accent-soft);
         }
 
         .tab.active {
-            background: #4A90E2;
-            color: white;
-            box-shadow: 0 2px 8px rgba(74, 144, 226, 0.3);
+            background: var(--accent);
+            color: #1b1305;
         }
 
         .channel-header {
@@ -93,13 +74,14 @@
         }
 
         .channel-title {
-            color: #4A90E2;
-            font-size: 1.8em;
+            color: var(--text);
+            font-size: 1.6em;
+            font-weight: 700;
             margin-bottom: 10px;
         }
 
         .video-count {
-            color: #666;
+            color: var(--text-muted);
             font-size: 1.1em;
         }
     </style>
@@ -109,8 +91,8 @@
         <div class="header">
             <h1>📺 {{ channel_title }}</h1>
             <div class="nav">
-                <a href="/">Home</a>
-                <a href="/search">Search</a>
+                <a href="/" aria-label="Home">🏠</a>
+                <a href="/search" aria-label="Search">🔍</a>
             </div>
         </div>
 
@@ -140,14 +122,18 @@
                 {% if videos %}
                     <div class="video-grid">
                         {% for video in videos %}
-                        <a href="/watch/{{ video.id }}" class="video-card">
-                            <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img" style="height:200px;">
+                        <div class="video-card" data-video-id="{{ video.id }}">
+                            <div class="video-media">
+                                <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img">
+                                <div class="play-badge">▶</div>
+                                <button class="video-close-btn" aria-label="Close">✕</button>
+                            </div>
                             <div class="video-info">
                                 <div class="video-title">{{ video.title }}</div>
                                 <div class="video-channel">{{ video.channel }}</div>
                                 <div class="video-description">{{ video.description }}</div>
                             </div>
-                        </a>
+                        </div>
                         {% endfor %}
                     </div>
 
@@ -204,12 +190,13 @@
             {% endif %}
 
             <div class="back-controls">
-                <button onclick="history.back()" class="back-btn">
-                    ← Back to Home
+                <button onclick="history.back()" class="back-btn" aria-label="Back">
+                    ←
                 </button>
             </div>
         </div>
     </div>
     <script src="{{ url_for('static', filename='lazyload.js') }}"></script>
+    <script src="{{ url_for('static', filename='inline-player.js') }}"></script>
 </body>
 </html>

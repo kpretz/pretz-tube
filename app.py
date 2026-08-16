@@ -697,7 +697,7 @@ def admin_clear_history():
     favorites = load_favorites()
     favorites['watch_history'] = []
     save_favorites(favorites)
-    flash('✅ Watch history cleared!', 'success')
+    flash('Watch history cleared', 'success')
     return redirect(url_for('admin'))
 
 
@@ -708,7 +708,7 @@ def admin_remove_from_history(video_id):
     favorites = load_favorites()
     favorites['watch_history'] = [item for item in favorites.get('watch_history', []) if item['id'] != video_id]
     save_favorites(favorites)
-    flash('✅ Video removed from history!', 'success')
+    flash('Video removed from history', 'success')
     return redirect(url_for('admin_history'))
 
 
@@ -745,11 +745,11 @@ def admin_add():
     else:
         favorites['channels'].append(info)
         save_favorites(favorites)
-        flash(f'✅ Added channel: {info["title"]}', 'success')
+        flash(f'Added channel: {info["title"]}', 'success')
         if DO_API_TOKEN and DO_APP_ID:
-            flash('🔄 Automatically updating environment variables...', 'info')
+            flash('Automatically updating environment variables...', 'info')
         else:
-            flash('💡 Remember to update your FAVORITES_DATA environment variable to make this permanent!', 'warning')
+            flash('Remember to update your FAVORITES_DATA environment variable to make this permanent.', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -763,17 +763,17 @@ def admin_remove(item_type, item_id):
 
     if item_type == 'playlist':
         favorites['playlists'] = [p for p in favorites['playlists'] if p['id'] != item_id]
-        flash('✅ Playlist removed!', 'success')
+        flash('Playlist removed', 'success')
     elif item_type == 'channel':
         favorites['channels'] = [c for c in favorites['channels'] if c['id'] != item_id]
-        flash('✅ Channel removed!', 'success')
+        flash('Channel removed', 'success')
 
     save_favorites(favorites)
 
     if DO_API_TOKEN and DO_APP_ID:
-        flash('🔄 Automatically updating environment variables...', 'info')
+        flash('Automatically updating environment variables...', 'info')
     else:
-        flash('💡 Remember to update your FAVORITES_DATA environment variable!', 'warning')
+        flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -792,9 +792,9 @@ def admin_toggle_bedtime(channel_id):
     save_favorites(favorites)
 
     if DO_API_TOKEN and DO_APP_ID:
-        flash('🔄 Automatically updating environment variables...', 'info')
+        flash('Automatically updating environment variables...', 'info')
     else:
-        flash('💡 Remember to update your FAVORITES_DATA environment variable!', 'warning')
+        flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -946,6 +946,18 @@ def watch(video_id):
     add_to_watch_history(video_id)
     print(f"🎬 Playing video ID: {video_id}")
     return render_template('watch.html', video_id=video_id)
+
+
+@app.route('/api/watched/<video_id>', methods=['POST'])
+def api_watched(video_id):
+    """Logs a video as watched without leaving the page — used when a video
+    is played inline (expanded in place) instead of navigating to /watch."""
+    video_id = video_id.strip()
+    if not video_id or len(video_id) != 11:
+        return {'ok': False}, 400
+
+    add_to_watch_history(video_id)
+    return {'ok': True}
 
 
 if __name__ == '__main__':

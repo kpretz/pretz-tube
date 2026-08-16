@@ -12,48 +12,45 @@
         }
 
         .page-title {
-            color: #4A90E2;
-            font-size: 1.8em;
+            color: var(--text);
+            font-size: 1.6em;
+            font-weight: 700;
             margin-bottom: 10px;
         }
 
         .video-count {
-            color: #666;
+            color: var(--text-muted);
             font-size: 1.1em;
         }
 
-        .video-card {
-            position: relative;
-        }
-
         .watched-date {
-            color: #999;
             font-size: 11px;
             position: absolute;
-            top: 10px;
-            right: 10px;
+            top: 8px;
+            left: 8px;
             background: rgba(0, 0, 0, 0.7);
             color: white;
             padding: 4px 8px;
             border-radius: 12px;
+            z-index: 2;
         }
 
         .clear-history-btn {
             padding: 8px 16px;
-            background: #f44336;
+            background: var(--danger);
             color: white;
             border: none;
-            border-radius: 15px;
+            border-radius: var(--radius-md);
             cursor: pointer;
             font-size: 12px;
             text-decoration: none;
             display: inline-block;
-            transition: background 0.3s;
+            transition: background 0.15s;
             margin-left: 10px;
         }
 
         .clear-history-btn:hover {
-            background: #da190b;
+            background: var(--danger-hover);
         }
     </style>
 </head>
@@ -62,8 +59,8 @@
         <div class="header">
             <h1>🕒 Recently Watched Videos</h1>
             <div class="nav">
-                <a href="/">Home</a>
-                <a href="/search">Search</a>
+                <a href="/" aria-label="Home">🏠</a>
+                <a href="/search" aria-label="Search">🔍</a>
             </div>
         </div>
 
@@ -84,17 +81,21 @@
             {% if recent_videos %}
                 <div class="video-grid">
                     {% for video in recent_videos %}
-                    <a href="/watch/{{ video.id }}" class="video-card">
-                        {% if video.watched_at %}
-                            <div class="watched-date">{{ video.watched_at }}</div>
-                        {% endif %}
-                        <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img" style="height:200px;">
+                    <div class="video-card" data-video-id="{{ video.id }}">
+                        <div class="video-media">
+                            {% if video.watched_at %}
+                                <div class="watched-date">{{ video.watched_at }}</div>
+                            {% endif %}
+                            <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img">
+                            <div class="play-badge">▶</div>
+                            <button class="video-close-btn" aria-label="Close">✕</button>
+                        </div>
                         <div class="video-info">
                             <div class="video-title">{{ video.title }}</div>
                             <div class="video-channel">{{ video.channel }}</div>
                             <div class="video-description">{{ video.description }}</div>
                         </div>
-                    </a>
+                    </div>
                     {% endfor %}
                 </div>
             {% else %}
@@ -104,12 +105,13 @@
             {% endif %}
 
             <div class="back-controls">
-                <a href="/" class="back-btn">
-                    ← Back to Home
+                <a href="/" class="back-btn" aria-label="Home">
+                    ←
                 </a>
             </div>
         </div>
     </div>
     <script src="{{ url_for('static', filename='lazyload.js') }}"></script>
+    <script src="{{ url_for('static', filename='inline-player.js') }}"></script>
 </body>
 </html>

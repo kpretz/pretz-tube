@@ -12,13 +12,14 @@
         }
 
         .playlist-title {
-            color: #4A90E2;
-            font-size: 1.8em;
+            color: var(--text);
+            font-size: 1.6em;
+            font-weight: 700;
             margin-bottom: 10px;
         }
 
         .video-count {
-            color: #666;
+            color: var(--text-muted);
             font-size: 1.1em;
         }
     </style>
@@ -28,8 +29,8 @@
         <div class="header">
             <h1>📋 {{ playlist_title }}</h1>
             <div class="nav">
-                <a href="/">Home</a>
-                <a href="/search">Search</a>
+                <a href="/" aria-label="Home">🏠</a>
+                <a href="/search" aria-label="Search">🔍</a>
             </div>
         </div>
 
@@ -47,14 +48,18 @@
             {% if videos %}
                 <div class="video-grid">
                     {% for video in videos %}
-                    <a href="/watch/{{ video.id }}" class="video-card">
-                        <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img" style="height:200px;">
+                    <div class="video-card" data-video-id="{{ video.id }}">
+                        <div class="video-media">
+                            <img data-src="{{ video.thumbnail }}" src="" alt="{{ video.title }}" class="lazy-img">
+                            <div class="play-badge">▶</div>
+                            <button class="video-close-btn" aria-label="Close">✕</button>
+                        </div>
                         <div class="video-info">
                             <div class="video-title">{{ video.title }}</div>
                             <div class="video-channel">{{ video.channel }}</div>
                             <div class="video-description">{{ video.description }}</div>
                         </div>
-                    </a>
+                    </div>
                     {% endfor %}
                 </div>
             {% else %}
@@ -64,12 +69,13 @@
             {% endif %}
 
             <div class="back-controls">
-                <button onclick="history.back()" class="back-btn">
-                    ← Back to Home
+                <button onclick="history.back()" class="back-btn" aria-label="Back">
+                    ←
                 </button>
             </div>
         </div>
     </div>
     <script src="{{ url_for('static', filename='lazyload.js') }}"></script>
+    <script src="{{ url_for('static', filename='inline-player.js') }}"></script>
 </body>
 </html>

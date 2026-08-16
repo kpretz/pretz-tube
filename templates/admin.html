@@ -4,146 +4,110 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Panel - Kid-Safe YouTube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            min-height: 100vh;
-            color: #333;
-        }
-
-        .container {
-            max-width: 1200px;
-            margin: 0 auto;
-            padding: 20px;
-        }
-
         .header {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 20px;
-            margin-bottom: 30px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-            text-align: center;
             display: flex;
             justify-content: space-between;
             align-items: center;
+            text-align: left;
         }
 
         .header h1 {
-            color: #4A90E2;
-            font-size: 2em;
+            font-size: 1.5em;
         }
 
         .header-actions {
             display: flex;
-            gap: 15px;
+            gap: 12px;
         }
 
         .header-actions a {
-            padding: 10px 20px;
-            border-radius: 10px;
+            padding: 10px 18px;
+            border-radius: var(--radius-md);
             text-decoration: none;
-            font-weight: bold;
-            transition: all 0.3s;
+            font-weight: 600;
+            transition: opacity 0.15s;
+        }
+
+        .header-actions a:hover {
+            opacity: 0.85;
         }
 
         .home-btn {
-            background: #4A90E2;
-            color: white;
-        }
-
-        .home-btn:hover {
-            background: #357ABD;
+            background: var(--accent);
+            color: #1b1305;
         }
 
         .export-btn {
-            background: #17a2b8;
-            color: white;
-        }
-
-        .export-btn:hover {
-            background: #138496;
+            background: var(--surface-2);
+            color: var(--text);
+            border: 1px solid var(--border);
         }
 
         .logout-btn {
-            background: #f44336;
+            background: var(--danger);
             color: white;
         }
 
-        .logout-btn:hover {
-            background: #da190b;
-        }
-
         .admin-section {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
-            padding: 30px;
-            margin-bottom: 30px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
-        }
-
-        .section-title {
-            color: #4A90E2;
-            font-size: 1.5em;
-            margin-bottom: 20px;
-            text-align: center;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            margin-bottom: 24px;
+            box-shadow: var(--shadow-card);
         }
 
         .add-form {
             display: flex;
             gap: 15px;
-            margin-bottom: 30px;
+            margin-bottom: 10px;
             flex-wrap: wrap;
         }
 
         .add-form input {
             flex: 1;
-            padding: 15px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
             font-size: 16px;
+            font-family: inherit;
             min-width: 300px;
         }
 
         .add-form input:focus {
             outline: none;
-            border-color: #4A90E2;
+            border-color: var(--accent);
         }
 
         .add-btn {
-            padding: 15px 30px;
-            background: #4CAF50;
-            color: white;
+            padding: 14px 26px;
+            background: var(--accent);
+            color: #1b1305;
             border: none;
-            border-radius: 10px;
+            border-radius: var(--radius-md);
             font-size: 16px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.3s;
+            transition: background 0.15s;
         }
 
         .add-btn:hover {
-            background: #45a049;
+            background: var(--accent-hover);
         }
 
         .content-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 18px;
         }
 
         .content-card {
-            background: white;
-            border-radius: 15px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
             padding: 20px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             position: relative;
             display: flex;
             flex-direction: column;
@@ -165,21 +129,21 @@
         }
 
         .content-title {
-            font-weight: bold;
+            font-weight: 600;
             font-size: 1.1em;
             margin-bottom: 10px;
-            color: #333;
+            color: var(--text);
         }
 
         .content-description {
-            color: #666;
+            color: var(--text-muted);
             font-size: 0.9em;
             margin-bottom: 15px;
             line-height: 1.4;
         }
 
         .content-id {
-            color: #999;
+            color: var(--text-muted);
             font-size: 0.8em;
             margin-bottom: 15px;
             font-family: monospace;
@@ -231,7 +195,7 @@
         }
 
         .toggle-switch input:checked + .toggle-slider {
-            background-color: #6c5ce7;
+            background-color: var(--accent);
         }
 
         .toggle-switch input:checked + .toggle-slider:before {
@@ -240,14 +204,14 @@
 
         .toggle-label {
             font-size: 0.85em;
-            color: #666;
+            color: var(--text-muted);
         }
 
         .remove-btn {
             position: absolute;
             top: 10px;
             right: 10px;
-            background: #f44336;
+            background: var(--danger);
             color: white;
             border: none;
             border-radius: 50%;
@@ -255,27 +219,19 @@
             height: 30px;
             cursor: pointer;
             font-size: 16px;
-            transition: background 0.3s;
+            transition: background 0.15s;
         }
 
         .remove-btn:hover {
-            background: #da190b;
-        }
-
-        .playlist-card {
-            border-left: 4px solid #FF6B6B;
+            background: var(--danger-hover);
         }
 
         .channel-card {
-            border-left: 4px solid #4ECDC4;
-        }
-
-        .playlist-icon {
-            color: #FF6B6B;
+            border-left: 4px solid var(--accent);
         }
 
         .channel-icon {
-            color: #4ECDC4;
+            color: var(--accent);
         }
 
         .alert {
@@ -310,7 +266,7 @@
         }
 
         .help-text {
-            color: #666;
+            color: var(--text-muted);
             font-size: 0.9em;
             margin-bottom: 15px;
             text-align: center;
@@ -318,7 +274,7 @@
 
         .empty-state {
             text-align: center;
-            color: #666;
+            color: var(--text-muted);
             font-style: italic;
             padding: 40px;
         }
@@ -342,10 +298,10 @@
 <body>
     <div class="container">
         <div class="header">
-            <h1>🛠️ Admin Panel</h1>
+            <h1>Admin Panel</h1>
             <div class="header-actions">
-                <a href="/" class="home-btn">🏠 Home</a>
-                <a href="/admin/export" class="export-btn">💾 Export Favorites</a>
+                <a href="/" class="home-btn">Home</a>
+                <a href="/admin/export" class="export-btn">Export</a>
                 <a href="/admin/logout" class="logout-btn">Logout</a>
             </div>
         </div>

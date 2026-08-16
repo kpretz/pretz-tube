@@ -4,27 +4,20 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Login - Kid-Safe YouTube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
         body {
-            font-family: 'Arial', sans-serif;
-            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
-            min-height: 100vh;
             display: flex;
             align-items: center;
             justify-content: center;
         }
 
         .login-container {
-            background: rgba(255, 255, 255, 0.95);
-            border-radius: 20px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
             padding: 40px;
-            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            box-shadow: var(--shadow-card);
             width: 100%;
             max-width: 400px;
         }
@@ -35,8 +28,9 @@
         }
 
         .login-header h1 {
-            color: #4A90E2;
-            font-size: 2em;
+            color: var(--text);
+            font-size: 1.6em;
+            font-weight: 700;
             margin-bottom: 10px;
         }
 
@@ -52,38 +46,39 @@
         }
 
         .form-group label {
-            color: #333;
-            font-weight: bold;
+            color: var(--text);
+            font-weight: 600;
             margin-bottom: 5px;
         }
 
         .form-group input {
-            padding: 15px;
-            border: 2px solid #ddd;
-            border-radius: 10px;
+            padding: 14px;
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
             font-size: 16px;
-            transition: border-color 0.3s;
+            font-family: inherit;
+            transition: border-color 0.15s;
         }
 
         .form-group input:focus {
             outline: none;
-            border-color: #4A90E2;
+            border-color: var(--accent);
         }
 
         .login-btn {
-            padding: 15px;
-            background: #4A90E2;
-            color: white;
+            padding: 14px;
+            background: var(--accent);
+            color: #1b1305;
             border: none;
-            border-radius: 10px;
+            border-radius: var(--radius-md);
             font-size: 16px;
-            font-weight: bold;
+            font-weight: 600;
             cursor: pointer;
-            transition: background 0.3s;
+            transition: background 0.15s;
         }
 
         .login-btn:hover {
-            background: #357ABD;
+            background: var(--accent-hover);
         }
 
         .back-link {
@@ -92,7 +87,7 @@
         }
 
         .back-link a {
-            color: #4A90E2;
+            color: var(--text-muted);
             text-decoration: none;
             font-size: 14px;
         }
