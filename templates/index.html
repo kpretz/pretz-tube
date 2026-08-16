@@ -6,14 +6,6 @@
     <title>Kid-Safe YouTube</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
-        .header {
-            padding: 30px;
-        }
-
-        .header h1 {
-            font-size: 2.5em;
-        }
-
         .search-section {
             background: rgba(255, 255, 255, 0.95);
             border-radius: 20px;
@@ -68,15 +60,15 @@
 
         .favorites-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+            gap: 24px;
             margin-top: 20px;
         }
 
         .favorite-card {
             background: white;
             border-radius: 15px;
-            padding: 20px;
+            padding: 25px;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
             transition: transform 0.3s;
             text-decoration: none;
@@ -88,14 +80,14 @@
         }
 
         .favorite-icon {
-            font-size: 3em;
+            font-size: 3.5em;
             text-align: center;
             margin-bottom: 15px;
         }
 
         .favorite-thumbnail {
             width: 100%;
-            height: 120px;
+            height: 170px;
             border-radius: 8px;
             margin-bottom: 15px;
             object-fit: cover;
@@ -120,7 +112,7 @@
 
         .favorite-title {
             font-weight: bold;
-            font-size: 1.2em;
+            font-size: 1.35em;
             margin-bottom: 10px;
             color: #333;
             text-align: center;
@@ -141,6 +133,29 @@
             color: #4ECDC4;
         }
 
+        .section-divider {
+            display: flex;
+            align-items: center;
+            text-align: center;
+            color: rgba(255, 255, 255, 0.85);
+            font-size: 0.85em;
+            font-weight: bold;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            margin: 10px 0 20px;
+        }
+
+        .section-divider::before,
+        .section-divider::after {
+            content: '';
+            flex: 1;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.4);
+        }
+
+        .section-divider span {
+            padding: 0 15px;
+        }
+
         .load-more-btn {
             display: inline-block;
             padding: 12px 25px;
@@ -159,7 +174,13 @@
             box-shadow: 0 6px 20px rgba(74, 144, 226, 0.4);
         }
 
-        @media (max-width: 768px) {
+        @media (min-width: 481px) and (max-width: 1024px) {
+            .favorites-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 480px) {
             .search-box {
                 flex-direction: column;
             }
@@ -172,63 +193,6 @@
 </head>
 <body>
     <div class="container">
-        <div class="header">
-            <h1>🎥 Kid-Safe YouTube</h1>
-            <p>Watch your favorite videos without any distractions!</p>
-        </div>
-
-        {% if recent_videos %}
-        <div class="favorites-section">
-            <h2 class="section-title">Recently Watched Videos</h2>
-            <div class="video-grid">
-                {% for video in recent_videos %}
-                <a href="/watch/{{ video.id }}" class="video-card">
-                    <img
-                        data-src="{{ video.thumbnail }}"
-                        src=""
-                        alt="{{ video.title }}"
-                        class="lazy-img"
-                        style="height:200px;"
-                    >
-                    <div class="video-info">
-                        <div class="video-title">{{ video.title }}</div>
-                        <div class="video-channel">{{ video.channel }}</div>
-                        <div class="video-description">{{ video.description }}</div>
-                    </div>
-                </a>
-                {% endfor %}
-            </div>
-            {% if total_recent_videos|default(0) > 3 %}
-            <div style="text-align: center; margin-top: 20px;">
-                <a href="/recent" class="load-more-btn">
-                    Show More Recent Videos ({{ (total_recent_videos|default(0)) - 3 }} more)
-                </a>
-            </div>
-            {% endif %}
-        </div>
-        {% endif %}
-
-        <div class="favorites-section">
-            <h2 class="section-title">Your Favorite Playlists</h2>
-            <div class="favorites-grid">
-                {% for playlist in playlists %}
-                <a href="/playlist/{{ playlist.id }}" class="favorite-card">
-                    {% if playlist.thumbnail %}
-                        <img
-                            data-src="{{ playlist.thumbnail }}"
-                            src=""
-                            alt="{{ playlist.title }}"
-                            class="lazy-img favorite-playlist-thumbnail"
-                        >
-                    {% else %}
-                        <div class="favorite-icon playlist-icon">📋</div>
-                    {% endif %}
-                    <div class="favorite-title">{{ playlist.title }}</div>
-                </a>
-                {% endfor %}
-            </div>
-        </div>
-
         <div class="favorites-section">
             <h2 class="section-title">Your Favorite Channels</h2>
             <div class="favorites-grid">
@@ -249,6 +213,38 @@
                 {% endfor %}
             </div>
         </div>
+
+        {% if recent_videos %}
+        <div class="section-divider"><span>Recently Watched</span></div>
+
+        <div class="favorites-section">
+            <div class="video-grid">
+                {% for video in recent_videos %}
+                <a href="/watch/{{ video.id }}" class="video-card">
+                    <img
+                        data-src="{{ video.thumbnail }}"
+                        src=""
+                        alt="{{ video.title }}"
+                        class="lazy-img"
+                        style="height:200px;"
+                    >
+                    <div class="video-info">
+                        <div class="video-title">{{ video.title }}</div>
+                        <div class="video-channel">{{ video.channel }}</div>
+                        <div class="video-description">{{ video.description }}</div>
+                    </div>
+                </a>
+                {% endfor %}
+            </div>
+            {% if total_recent_videos|default(0) > 10 %}
+            <div style="text-align: center; margin-top: 20px;">
+                <a href="/recent" class="load-more-btn">
+                    Show More Recent Videos ({{ (total_recent_videos|default(0)) - 10 }} more)
+                </a>
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
 
         <div class="search-section">
             <h2 class="section-title">Search for Videos</h2>

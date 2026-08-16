@@ -10,7 +10,7 @@
 
 body {
     font-family: 'Arial', sans-serif;
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
     min-height: 100vh;
     color: #333;
 }
@@ -155,7 +155,20 @@ body {
     background: none;
 }
 
-@media (max-width: 768px) {
+/* Tablet: iPad-ish widths (portrait ~768-834, landscape up to ~1024) */
+@media (min-width: 481px) and (max-width: 1024px) {
+    .container {
+        max-width: 100%;
+        padding: 16px 24px;
+    }
+
+    .video-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 16px;
+    }
+}
+
+@media (max-width: 480px) {
     .nav {
         flex-direction: column;
         align-items: center;

@@ -599,7 +599,7 @@ def home():
         save_favorites(favorites)
 
     watch_history = favorites.get('watch_history', [])
-    recent_videos = watch_history[:3]
+    recent_videos = watch_history[:10]
     total_recent_videos = len(watch_history)
 
     print(f"📺 Found {len(recent_videos)} recent videos for home page")
