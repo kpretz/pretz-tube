@@ -85,12 +85,6 @@
             font-size: 1.1em;
         }
 
-        .channel-top {
-            position: relative;
-            margin-bottom: 24px;
-            min-height: 60px;
-        }
-
         .channel-banner {
             width: 100%;
             border-radius: var(--radius-lg);
@@ -105,33 +99,11 @@
             object-fit: cover;
             display: block;
         }
-
-        .home-nav-btn {
-            position: absolute;
-            top: 12px;
-            left: 12px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            width: 60px;
-            height: 60px;
-            border-radius: 50%;
-            background: var(--accent);
-            text-decoration: none;
-            font-size: 2em;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-            transition: background 0.15s, transform 0.15s;
-        }
-
-        .home-nav-btn:hover {
-            background: var(--accent-hover);
-            transform: scale(1.05);
-        }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="channel-top">
+        <div class="page-top">
             {% if banner_url %}
             <div class="channel-banner">
                 <img src="{{ banner_url }}" alt="{{ channel_title }} banner">
