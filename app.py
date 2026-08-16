@@ -48,36 +48,33 @@ def cache_set(key, value):
 # ---------------------------------------------------------------------------
 
 def load_favorites():
-    """Load favorites and watch history from environment variable or file.
+    """Load favorites and watch history.
 
-    Playlists/channels come from FAVORITES_DATA when set — that's what admin
-    add/remove syncs to DigitalOcean so it survives redeploys. watch_history
-    always comes from the local file instead: add_to_watch_history() writes
-    there on every video watched but deliberately skips the env-var sync (to
-    avoid a redeploy per video), so the file is the only place that's ever
-    current.
+    The local file is the live source of truth for the lifetime of the
+    running container — every admin action (add/remove/reorder/toggle) and
+    every video watched writes there, fast, with no DigitalOcean API call.
+
+    FAVORITES_DATA only matters on a cold start, when the file doesn't exist
+    yet (e.g. right after a redeploy, which wipes the ephemeral disk): it
+    bootstraps the file from the last *published* snapshot. See
+    update_digitalocean_env_var() / the /admin/publish route for how that
+    snapshot gets written.
     """
-    favorites = None
+    try:
+        with open(FAVORITES_FILE, 'r') as f:
+            return json.load(f)
+    except:
+        pass
+
     favorites_env = os.environ.get('FAVORITES_DATA')
     if favorites_env:
         try:
             favorites_json = base64.b64decode(favorites_env).decode('utf-8')
             favorites = json.loads(favorites_json)
+            save_favorites(favorites, sync_remote=False)
+            return favorites
         except:
-            favorites = None
-
-    try:
-        with open(FAVORITES_FILE, 'r') as f:
-            file_data = json.load(f)
-    except:
-        file_data = None
-
-    if favorites is not None:
-        favorites['watch_history'] = (file_data or {}).get('watch_history', [])
-        return favorites
-
-    if file_data is not None:
-        return file_data
+            pass
 
     return {
         'playlists': [],
@@ -141,12 +138,13 @@ def update_digitalocean_env_var(favorites):
         return False
 
 
-def save_favorites(favorites, sync_remote=True):
+def save_favorites(favorites, sync_remote=False):
     """Save favorites and watch history to file, and optionally sync to DigitalOcean.
 
-    sync_remote=False skips the DO env-var update (which can trigger a redeploy) —
-    used for watch-history writes, which happen on every video watched and shouldn't
-    each kick off a full app redeploy.
+    Defaults to local-only: syncing to DigitalOcean can trigger a full app
+    redeploy, so every admin action just writes the file (fast) and changes
+    accumulate there. sync_remote=True is used only by the explicit
+    /admin/publish action, once, when the admin is done batching changes.
     """
     try:
         with open(FAVORITES_FILE, 'w') as f:
@@ -320,23 +318,6 @@ class YouTubeAPI:
     def __init__(self, api_key):
         self.api_key = api_key
 
-    def search_videos(self, query, max_results=20):
-        """Search for videos with safe search enabled"""
-        url = f"{YOUTUBE_API_BASE}/search"
-        params = {
-            'part': 'snippet',
-            'q': query,
-            'type': 'video',
-            'safeSearch': 'strict',
-            'maxResults': max_results,
-            'key': self.api_key
-        }
-
-        response = requests.get(url, params=params)
-        if response.status_code == 200:
-            return response.json()
-        return None
-
     def check_videos_embeddable_batch(self, video_ids):
         """Check embeddability for multiple video IDs in ONE API call.
         Returns dict of {video_id: bool}."""
@@ -441,6 +422,31 @@ class YouTubeAPI:
                 return thumb
 
         return None
+
+    def get_channel_banner(self, channel_id):
+        """Get the channel's banner image, if it has one."""
+        cache_key = f"channel_banner_{channel_id}"
+        cached = cache_get(cache_key)
+        if cached is not None:
+            return cached
+
+        url = f"{YOUTUBE_API_BASE}/channels"
+        params = {
+            'part': 'brandingSettings',
+            'id': channel_id,
+            'key': self.api_key
+        }
+
+        response = requests.get(url, params=params)
+        banner = ''
+        if response.status_code == 200:
+            items = response.json().get('items', [])
+            if items:
+                image = items[0].get('brandingSettings', {}).get('image', {})
+                banner = image.get('bannerExternalUrl', '')
+
+        cache_set(cache_key, banner)
+        return banner
 
     def get_playlist_videos(self, playlist_id, max_results=50):
         """Get videos from a playlist"""
@@ -746,10 +752,6 @@ def admin_add():
         favorites['channels'].append(info)
         save_favorites(favorites)
         flash(f'Added channel: {info["title"]}', 'success')
-        if DO_API_TOKEN and DO_APP_ID:
-            flash('Automatically updating environment variables...', 'info')
-        else:
-            flash('Remember to update your FAVORITES_DATA environment variable to make this permanent.', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -770,11 +772,6 @@ def admin_remove(item_type, item_id):
 
     save_favorites(favorites)
 
-    if DO_API_TOKEN and DO_APP_ID:
-        flash('Automatically updating environment variables...', 'info')
-    else:
-        flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
-
     return redirect(url_for('admin'))
 
 
@@ -790,11 +787,6 @@ def admin_toggle_bedtime(channel_id):
             break
 
     save_favorites(favorites)
-
-    if DO_API_TOKEN and DO_APP_ID:
-        flash('Automatically updating environment variables...', 'info')
-    else:
-        flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -814,44 +806,28 @@ def admin_reorder_channel(channel_id, direction):
             channels[index], channels[swap_index] = channels[swap_index], channels[index]
             save_favorites(favorites)
 
-            if DO_API_TOKEN and DO_APP_ID:
-                flash('Automatically updating environment variables...', 'info')
-            else:
-                flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
-
     return redirect(url_for('admin'))
 
 
-@app.route('/search')
-def search():
-    query = request.args.get('q', '')
-    if not query:
-        return render_template('search.html', videos=[], query='')
+@app.route('/admin/publish', methods=['POST'])
+def admin_publish():
+    """Push the current local favorites to DigitalOcean's FAVORITES_DATA env
+    var — the one slow, redeploy-triggering step, done explicitly once after
+    batching admin changes instead of on every single add/remove/toggle."""
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin_login'))
 
-    try:
-        results = youtube.search_videos(query)
-        videos = []
+    favorites = load_favorites()
 
-        if results and 'items' in results:
-            for item in results['items']:
-                if 'id' in item and isinstance(item['id'], dict) and 'videoId' in item['id']:
-                    video_id = item['id']['videoId']
-                    snippet = item.get('snippet', {})
+    if DO_API_TOKEN and DO_APP_ID:
+        if update_digitalocean_env_var(favorites):
+            flash('Published — DigitalOcean is redeploying with these changes now.', 'success')
+        else:
+            flash('Publish failed — check the server logs.', 'error')
+    else:
+        flash('DO_API_TOKEN/DO_APP_ID aren\'t configured, so this can\'t auto-publish. Use Export and paste FAVORITES_DATA into DigitalOcean manually.', 'warning')
 
-                    video = {
-                        'id': video_id,
-                        'title': snippet.get('title', 'No title'),
-                        'channel': snippet.get('channelTitle', 'Unknown Channel'),
-                        'thumbnail': snippet.get('thumbnails', {}).get('medium', {}).get('url', ''),
-                        'description': snippet.get('description', '')[:100] + '...' if snippet.get('description', '') else 'No description'
-                    }
-                    videos.append(video)
-
-        return render_template('search.html', videos=videos, query=query)
-
-    except Exception as e:
-        error_message = f"Search error: {str(e)}"
-        return render_template('search.html', videos=[], query=query, error=error_message)
+    return redirect(url_for('admin'))
 
 
 @app.route('/playlist/<playlist_id>')
@@ -912,6 +888,8 @@ def channel(channel_id, tab='videos'):
             channel_title = ch['title']
             break
 
+    banner_url = youtube.get_channel_banner(channel_id)
+
     videos = []
     playlists = []
     next_page_token = None
@@ -953,6 +931,7 @@ def channel(channel_id, tab='videos'):
                            playlists=playlists,
                            channel_title=channel_title,
                            channel_id=channel_id,
+                           banner_url=banner_url,
                            current_tab=tab,
                            has_more=bool(next_page_token),
                            next_page_token=next_page_token)

@@ -6,70 +6,24 @@
     <title>Kid-Safe YouTube</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
     <style>
-        .search-box {
-            display: flex;
-            gap: 10px;
-        }
-
-        .search-box input {
-            flex: 1;
-            padding: 14px 16px;
-            border: 1px solid var(--border);
-            border-radius: var(--radius-md);
-            font-size: 16px;
-            font-family: inherit;
-        }
-
-        .search-box input:focus {
-            outline: none;
-            border-color: var(--accent);
-        }
-
-        .search-box button {
-            padding: 14px 26px;
-            background: var(--accent);
-            color: #1b1305;
-            border: none;
-            border-radius: var(--radius-md);
-            cursor: pointer;
-            font-size: 16px;
-            font-weight: 600;
-        }
-
-        .search-box button:hover {
-            background: var(--accent-hover);
-        }
-
-        @media (max-width: 480px) {
-            .search-box {
-                flex-direction: column;
-            }
-        }
-
-        .home-marker {
-            display: flex;
-            justify-content: center;
-            margin-bottom: 20px;
-        }
-
-        .home-marker span {
-            display: flex;
+        .section-title .home-icon {
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            width: 60px;
-            height: 60px;
+            width: 36px;
+            height: 36px;
             border-radius: 50%;
             background: var(--accent-soft);
-            font-size: 2em;
+            font-size: 1.2em;
+            margin-right: 8px;
+            vertical-align: middle;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <div class="home-marker"><span aria-hidden="true">🏠</span></div>
-
         <div class="favorites-section">
-            <h2 class="section-title">Your Favorite Channels</h2>
+            <h2 class="section-title"><span class="home-icon" aria-hidden="true">🏠</span>Your Favorite Channels</h2>
             <div class="favorites-grid">
                 {% for channel in channels %}
                 <a href="/channel/{{ channel.id }}" class="favorite-card">
@@ -118,16 +72,6 @@
             {% endif %}
         </div>
         {% endif %}
-
-        <div class="favorites-section">
-            <h2 class="section-title">Search for Videos</h2>
-            <div class="search-box">
-                <form action="/search" method="get" style="display: flex; gap: 10px; width: 100%;">
-                    <input type="text" name="q" placeholder="Search for educational videos..." required>
-                    <button type="submit">Search</button>
-                </form>
-            </div>
-        </div>
 
         {% if has_bedtime_channels %}
         <div style="text-align: center; margin-top: 10px;">

@@ -84,15 +84,36 @@
             color: var(--text-muted);
             font-size: 1.1em;
         }
+
+        .channel-banner {
+            width: 100%;
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            margin-bottom: 24px;
+            border: 1px solid var(--border);
+            box-shadow: var(--shadow-card);
+        }
+
+        .channel-banner img {
+            width: 100%;
+            height: 180px;
+            object-fit: cover;
+            display: block;
+        }
     </style>
 </head>
 <body>
     <div class="container">
+        {% if banner_url %}
+        <div class="channel-banner">
+            <img src="{{ banner_url }}" alt="{{ channel_title }} banner">
+        </div>
+        {% endif %}
+
         <div class="header">
             <h1>📺 {{ channel_title }}</h1>
             <div class="nav">
                 <a href="/" aria-label="Home">🏠</a>
-                <a href="/search" aria-label="Search">🔍</a>
             </div>
         </div>
 
@@ -190,9 +211,9 @@
             {% endif %}
 
             <div class="back-controls">
-                <button onclick="history.back()" class="back-btn" aria-label="Back">
-                    ←
-                </button>
+                <a href="/" class="back-btn" aria-label="Home">
+                    🏠
+                </a>
             </div>
         </div>
     </div>
