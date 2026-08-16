@@ -108,6 +108,7 @@
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             padding: 20px;
+            padding-top: 44px;
             position: relative;
             display: flex;
             flex-direction: column;
@@ -226,6 +227,37 @@
             background: var(--danger-hover);
         }
 
+        .reorder-controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .reorder-btn {
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            border-radius: 6px;
+            width: 26px;
+            height: 22px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            line-height: 1;
+            text-decoration: none;
+            cursor: pointer;
+            transition: background 0.15s, border-color 0.15s;
+        }
+
+        .reorder-btn:hover {
+            background: var(--accent-soft);
+            border-color: var(--accent);
+        }
+
         .channel-card {
             border-left: 4px solid var(--accent);
         }
@@ -337,6 +369,14 @@
                 <div class="content-grid">
                     {% for channel in channels %}
                     <div class="content-card channel-card">
+                        <div class="reorder-controls">
+                            {% if not loop.first %}
+                            <a href="/admin/reorder/channel/{{ channel.id }}/up" class="reorder-btn" aria-label="Move up">▲</a>
+                            {% endif %}
+                            {% if not loop.last %}
+                            <a href="/admin/reorder/channel/{{ channel.id }}/down" class="reorder-btn" aria-label="Move down">▼</a>
+                            {% endif %}
+                        </div>
                         <a href="/admin/remove/channel/{{ channel.id }}" class="remove-btn" onclick="return confirm('Remove this channel?')">&times;</a>
                         {% if channel.thumbnail %}
                             <img src="{{ channel.thumbnail }}" alt="{{ channel.title }}" class="content-thumbnail">

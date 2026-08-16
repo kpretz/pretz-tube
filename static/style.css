@@ -60,23 +60,28 @@ body {
 .nav {
     display: flex;
     justify-content: center;
-    gap: 12px;
+    gap: 14px;
     margin-top: 15px;
 }
 
 .nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 60px;
+    height: 60px;
     text-decoration: none;
-    padding: 10px 18px;
-    border-radius: var(--radius-md);
+    border-radius: 50%;
     background: var(--accent-soft);
     color: var(--text);
-    font-size: 1.2em;
+    font-size: 2em;
     line-height: 1;
-    transition: background 0.15s;
+    transition: background 0.15s, transform 0.15s;
 }
 
 .nav a:hover {
     background: var(--accent);
+    transform: scale(1.05);
 }
 
 .content {

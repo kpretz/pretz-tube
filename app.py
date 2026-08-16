@@ -799,6 +799,29 @@ def admin_toggle_bedtime(channel_id):
     return redirect(url_for('admin'))
 
 
+@app.route('/admin/reorder/channel/<channel_id>/<direction>')
+def admin_reorder_channel(channel_id, direction):
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin_login'))
+
+    favorites = load_favorites()
+    channels = favorites['channels']
+    index = next((i for i, c in enumerate(channels) if c['id'] == channel_id), None)
+
+    if index is not None:
+        swap_index = index - 1 if direction == 'up' else index + 1
+        if 0 <= swap_index < len(channels):
+            channels[index], channels[swap_index] = channels[swap_index], channels[index]
+            save_favorites(favorites)
+
+            if DO_API_TOKEN and DO_APP_ID:
+                flash('Automatically updating environment variables...', 'info')
+            else:
+                flash('Remember to update your FAVORITES_DATA environment variable.', 'warning')
+
+    return redirect(url_for('admin'))
+
+
 @app.route('/search')
 def search():
     query = request.args.get('q', '')

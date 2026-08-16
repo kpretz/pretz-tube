@@ -45,10 +45,29 @@
                 flex-direction: column;
             }
         }
+
+        .home-marker {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .home-marker span {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background: var(--accent-soft);
+            font-size: 2em;
+        }
     </style>
 </head>
 <body>
     <div class="container">
+        <div class="home-marker"><span aria-hidden="true">🏠</span></div>
+
         <div class="favorites-section">
             <h2 class="section-title">Your Favorite Channels</h2>
             <div class="favorites-grid">
@@ -117,7 +136,7 @@
         {% endif %}
 
         <div style="text-align: center; margin-top: 30px; padding: 20px;">
-            <a href="/admin" style="color: #ccc; text-decoration: none; font-size: 11px; opacity: 0.5;">admin</a>
+            <a href="/admin" style="color: rgba(251, 248, 241, 0.45); text-decoration: none; font-size: 12px;">admin</a>
         </div>
     </div>
 
