@@ -48,24 +48,42 @@ def cache_set(key, value):
 # ---------------------------------------------------------------------------
 
 def load_favorites():
-    """Load favorites and watch history from environment variable or file"""
+    """Load favorites and watch history from environment variable or file.
+
+    Playlists/channels come from FAVORITES_DATA when set — that's what admin
+    add/remove syncs to DigitalOcean so it survives redeploys. watch_history
+    always comes from the local file instead: add_to_watch_history() writes
+    there on every video watched but deliberately skips the env-var sync (to
+    avoid a redeploy per video), so the file is the only place that's ever
+    current.
+    """
+    favorites = None
     favorites_env = os.environ.get('FAVORITES_DATA')
     if favorites_env:
         try:
             favorites_json = base64.b64decode(favorites_env).decode('utf-8')
-            return json.loads(favorites_json)
+            favorites = json.loads(favorites_json)
         except:
-            pass
+            favorites = None
 
     try:
         with open(FAVORITES_FILE, 'r') as f:
-            return json.load(f)
+            file_data = json.load(f)
     except:
-        return {
-            'playlists': [],
-            'channels': [],
-            'watch_history': []
-        }
+        file_data = None
+
+    if favorites is not None:
+        favorites['watch_history'] = (file_data or {}).get('watch_history', [])
+        return favorites
+
+    if file_data is not None:
+        return file_data
+
+    return {
+        'playlists': [],
+        'channels': [],
+        'watch_history': []
+    }
 
 
 def update_digitalocean_env_var(favorites):
@@ -604,11 +622,22 @@ def home():
 
     print(f"📺 Found {len(recent_videos)} recent videos for home page")
 
+    has_bedtime_channels = any(c.get('bedtime') for c in favorites['channels'])
+
     return render_template('index.html',
                            playlists=favorites['playlists'],
                            channels=favorites['channels'],
                            recent_videos=recent_videos,
-                           total_recent_videos=total_recent_videos)
+                           total_recent_videos=total_recent_videos,
+                           has_bedtime_channels=has_bedtime_channels)
+
+
+@app.route('/bedtime')
+def bedtime():
+    """Bedtime TV — a calmer subset of the favorite channels"""
+    favorites = load_favorites()
+    bedtime_channels = [c for c in favorites['channels'] if c.get('bedtime')]
+    return render_template('bedtime.html', channels=bedtime_channels)
 
 
 @app.route('/recent')
@@ -700,6 +729,10 @@ def admin_add():
         flash('Please enter a YouTube URL', 'error')
         return redirect(url_for('admin'))
 
+    if 'playlist?list=' in url:
+        flash('Playlists are no longer supported — please add a channel URL instead', 'error')
+        return redirect(url_for('admin'))
+
     info, error = get_youtube_info(url)
     if error:
         flash(error, 'error')
@@ -707,28 +740,16 @@ def admin_add():
 
     favorites = load_favorites()
 
-    if 'playlist?list=' in url:
-        if any(p['id'] == info['id'] for p in favorites['playlists']):
-            flash('Playlist already exists!', 'error')
-        else:
-            favorites['playlists'].append(info)
-            save_favorites(favorites)
-            flash(f'✅ Added playlist: {info["title"]}', 'success')
-            if DO_API_TOKEN and DO_APP_ID:
-                flash('🔄 Automatically updating environment variables...', 'info')
-            else:
-                flash('💡 Remember to update your FAVORITES_DATA environment variable to make this permanent!', 'warning')
+    if any(c['id'] == info['id'] for c in favorites['channels']):
+        flash('Channel already exists!', 'error')
     else:
-        if any(c['id'] == info['id'] for c in favorites['channels']):
-            flash('Channel already exists!', 'error')
+        favorites['channels'].append(info)
+        save_favorites(favorites)
+        flash(f'✅ Added channel: {info["title"]}', 'success')
+        if DO_API_TOKEN and DO_APP_ID:
+            flash('🔄 Automatically updating environment variables...', 'info')
         else:
-            favorites['channels'].append(info)
-            save_favorites(favorites)
-            flash(f'✅ Added channel: {info["title"]}', 'success')
-            if DO_API_TOKEN and DO_APP_ID:
-                flash('🔄 Automatically updating environment variables...', 'info')
-            else:
-                flash('💡 Remember to update your FAVORITES_DATA environment variable to make this permanent!', 'warning')
+            flash('💡 Remember to update your FAVORITES_DATA environment variable to make this permanent!', 'warning')
 
     return redirect(url_for('admin'))
 
@@ -746,6 +767,27 @@ def admin_remove(item_type, item_id):
     elif item_type == 'channel':
         favorites['channels'] = [c for c in favorites['channels'] if c['id'] != item_id]
         flash('✅ Channel removed!', 'success')
+
+    save_favorites(favorites)
+
+    if DO_API_TOKEN and DO_APP_ID:
+        flash('🔄 Automatically updating environment variables...', 'info')
+    else:
+        flash('💡 Remember to update your FAVORITES_DATA environment variable!', 'warning')
+
+    return redirect(url_for('admin'))
+
+
+@app.route('/admin/toggle_bedtime/<channel_id>', methods=['POST'])
+def admin_toggle_bedtime(channel_id):
+    if not session.get('admin_logged_in'):
+        return redirect(url_for('admin_login'))
+
+    favorites = load_favorites()
+    for channel in favorites['channels']:
+        if channel['id'] == channel_id:
+            channel['bedtime'] = not channel.get('bedtime')
+            break
 
     save_favorites(favorites)
 

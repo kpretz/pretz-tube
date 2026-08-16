@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bedtime TV - Kid-Safe YouTube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <div class="favorites-section">
+            <h2 class="section-title">🌙 Bedtime TV</h2>
+            <div class="favorites-grid">
+                {% for channel in channels %}
+                <a href="/channel/{{ channel.id }}" class="favorite-card">
+                    {% if channel.video_thumbnail %}
+                        <img
+                            data-src="{{ channel.video_thumbnail }}"
+                            src=""
+                            alt="{{ channel.title }}"
+                            class="lazy-img favorite-thumbnail"
+                        >
+                    {% else %}
+                        <div class="favorite-icon channel-icon">📺</div>
+                    {% endif %}
+                    <div class="favorite-title">{{ channel.title }}</div>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div style="text-align: center; margin-top: 10px;">
+            <a href="/" class="page-link-btn">🏠 Home</a>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='lazyload.js') }}"></script>
+</body>
+</html>
