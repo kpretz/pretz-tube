@@ -95,7 +95,7 @@ body {
 
 .video-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: 18px;
     margin-top: 20px;
 }
@@ -274,7 +274,7 @@ body {
 
 .favorites-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+    grid-template-columns: repeat(4, 1fr);
     gap: 18px;
     margin-top: 20px;
 }
@@ -378,18 +378,30 @@ body {
     box-shadow: var(--shadow-card-hover);
 }
 
-/* Tablet: iPad-ish widths (portrait ~768-834, landscape up to ~1024) */
+/* Tablet: iPad/Kindle Fire-ish widths (portrait ~768-834, landscape up to ~1024) */
 @media (min-width: 481px) and (max-width: 1024px) {
     .container {
         max-width: 100%;
         padding: 16px 24px;
     }
 
-    .video-grid {
-        grid-template-columns: repeat(2, 1fr);
+    .video-grid,
+    .favorites-grid {
         gap: 16px;
     }
+}
 
+/* Landscape tablets (e.g. Kindle Fire in landscape): 3 across */
+@media (min-width: 481px) and (max-width: 1024px) and (orientation: landscape) {
+    .video-grid,
+    .favorites-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* Portrait tablets: 2 across */
+@media (min-width: 481px) and (max-width: 1024px) and (orientation: portrait) {
+    .video-grid,
     .favorites-grid {
         grid-template-columns: repeat(2, 1fr);
     }
