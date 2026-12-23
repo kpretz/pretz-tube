@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Watch History - Kid-Safe YouTube</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .history-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .history-row img {
+            width: 96px;
+            height: 54px;
+            object-fit: cover;
+            border-radius: 6px;
+            background: var(--surface-2);
+        }
+
+        .history-details {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .remove-link {
+            color: var(--danger);
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        .clear-link {
+            background: var(--danger);
+            color: white;
+        }
+
+        .clear-link:hover {
+            background: var(--danger-hover);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Watch History</h1>
+        </div>
+
+        <div class="content">
+            {% for message in get_flashed_messages() %}
+                <p class="video-channel">{{ message }}</p>
+            {% endfor %}
+
+            {% for video in watch_history %}
+                <div class="history-row">
+                    <img src="{{ video.thumbnail or '' }}" alt="">
+                    <div class="history-details">
+                        <div class="video-title">{{ video.title or video.id }}</div>
+                        <div class="video-channel">{{ video.channel or '' }}</div>
+                        <div class="video-description">{{ (video.watched_at or '')[:16]|replace('T', ' ') }}</div>
+                    </div>
+                    <a href="/admin/history/remove/{{ video.id }}" class="remove-link">Remove</a>
+                </div>
+            {% else %}
+                <div class="empty-state">No videos watched yet</div>
+            {% endfor %}
+
+            <div class="back-controls">
+                {% if watch_history %}
+                    <a href="/admin/history/clear" class="back-btn clear-link" onclick="return confirm('Clear all watch history?')">Clear History</a>
+                {% endif %}
+                <a href="/admin" class="back-btn">Back to Admin</a>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
